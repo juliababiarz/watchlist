@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watchlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14110F;
+    --surface:#1D1914;
+    --surface-2:#26201A;
+    --surface-3:#2F2820;
+    --border:#3A3229;
+    --border-soft:#2A241D;
+    --gold:#D4A73D;
+    --gold-dim:#8A7333;
+    --red:#C1453B;
+    --text:#F1E9D8;
+    --text-dim:#B4A891;
+    --text-faint:#7C7362;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Work Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Bebas Neue',sans-serif;
+    letter-spacing:0.03em;
+    font-weight:400;
+  }
+  a{color:var(--gold);}
+
+  /* ---- perforation divider (signature element) ---- */
+  .perf{
+    display:flex;
+    gap:5px;
+    padding:0 8px;
+  }
+  .perf span{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--bg);
+    flex:0 0 auto;
+  }
+  .perf.horizontal{flex-direction:row;flex-wrap:wrap;overflow:hidden;height:6px;}
+  .perf.vertical{flex-direction:column;padding:8px 0;}
+
+  /* ---- header ---- */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:var(--bg);
+    border-bottom:1px solid var(--border-soft);
+    padding:18px 28px 0;
+  }
+  .header-top{
+    display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;
+  }
+  .brand{display:flex;align-items:baseline;gap:14px;}
+  .brand h1{font-size:34px;color:var(--gold);margin:0;line-height:1;}
+  .brand .count{font-size:13px;color:var(--text-faint);}
+  .header-actions{display:flex;align-items:center;gap:10px;}
+  .search-wrap{position:relative;}
+  .search-wrap input{
+    width:230px;
+  }
+
+
+  button, input, select{
+    font-family:'Work Sans',sans-serif;
+    font-size:13px;
+    color:var(--text);
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:8px 12px;
+    outline:none;
+  }
+  button{cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s;}
+  button:hover{background:var(--surface-3);}
+  button:active{transform:scale(0.98);}
+  button.primary{background:var(--gold);color:#211B10;border-color:var(--gold);font-weight:600;}
+  button.primary:hover{background:#E4B94D;}
+  button:disabled{opacity:0.45;cursor:default;}
+  button:disabled:hover{background:var(--surface-2);}
+  input:focus,select:focus,button:focus-visible{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold-dim);}
+  input::placeholder{color:var(--text-faint);}
+
+  .toolbar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:14px 0 16px;
+  }
+  .toolbar .spacer{flex:1;}
+  .fetch-progress{
+    font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:8px;
+  }
+  .fetch-bar{width:90px;height:4px;background:var(--surface-3);border-radius:2px;overflow:hidden;}
+  .fetch-bar-fill{height:100%;background:var(--gold);width:0%;transition:width .2s;}
+
+  .add-form{display:flex;gap:6px;}
+  .add-form input{width:170px;}
+
+  /* ---- api key panel ---- */
+  .settings-panel{
+    display:none;
+    background:var(--surface);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    margin:0 28px 16px;
+    font-size:13px;
+    color:var(--text-dim);
+    max-width:520px;
+  }
+  .settings-panel.open{display:block;}
+  .settings-panel h3{font-size:16px;margin:0 0 6px;color:var(--text);}
+  .settings-panel p{margin:0 0 10px;line-height:1.5;}
+  .settings-row{display:flex;gap:8px;}
+  .settings-row input{flex:1;}
+
+  /* ---- layout ---- */
+  .layout{
+    display:flex;align-items:flex-start;gap:26px;
+    padding:0 28px 60px;
+  }
+  aside{
+    width:216px;flex:0 0 216px;
+    position:sticky;top:126px;
+    background:var(--surface);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    padding:16px;
+  }
+  .filters-header{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .filters-header h2{
+    font-size:20px;color:var(--gold);margin:0;line-height:1;
+  }
+  .filters-toggle{
+    background:transparent;border:1px solid var(--border);padding:6px 10px;
+    font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:6px;
+    border-radius:6px;min-height:32px;
+  }
+  .filters-toggle:hover{background:var(--surface-2);color:var(--text);}
+  .filters-toggle .chevron{
+    font-size:9px;transition:transform .18s;display:inline-block;
+  }
+  .filters-toggle.collapsed .chevron{transform:rotate(180deg);}
+  .active-count{
+    background:var(--gold);color:#211B10;font-size:10.5px;font-weight:600;
+    border-radius:20px;padding:1px 7px;min-width:16px;text-align:center;
+  }
+  .filters-body{margin-top:14px;}
+  .filters-body.collapsed{display:none;}
+  aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-faint);font-family:'Work Sans';font-weight:600;margin:16px 0 8px;}
+  aside h3:first-child{margin-top:0;}
+  .filter-group label{
+    display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-dim);
+    padding:5px 0;cursor:pointer;
+  }
+  .filter-group input[type=checkbox],.filter-group input[type=radio]{
+    width:15px;height:15px;padding:0;accent-color:var(--gold);background:var(--surface-2);flex:0 0 auto;
+  }
+  .range-row{display:flex;align-items:center;gap:6px;}
+  .range-row input[type=number]{width:100%;padding:6px 8px;}
+  .range-row span{color:var(--text-faint);font-size:12px;}
+  aside input[type=text]{width:100%;}
+  #clear-filters{width:100%;margin-top:14px;justify-content:center;font-size:12px;padding:9px;min-height:38px;}
+
+  main{flex:1;min-width:0;}
+  .empty-state{
+    text-align:center;padding:80px 20px;color:var(--text-faint);
+  }
+  .empty-state i{font-size:34px;display:block;margin-bottom:10px;}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:18px;
+  }
+
+  /* ---- ticket card ---- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    display:flex;
+    overflow:hidden;
+    position:relative;
+  }
+  .card .poster{
+    width:96px;flex:0 0 96px;
+    background:var(--surface-3);
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .card .poster img{width:100%;height:100%;object-fit:cover;display:block;}
+  .card .poster .placeholder{
+    color:var(--text-faint);font-size:10px;letter-spacing:.08em;text-align:center;line-height:1.5;font-weight:500;
+  }
+  .card .perf-col{
+    width:14px;flex:0 0 14px;
+    background:var(--surface);
+    position:relative;
+  }
+  .card .perf-col::before,.card .perf-col::after{
+    content:"";position:absolute;left:50%;transform:translateX(-50%);
+    width:14px;height:14px;border-radius:50%;background:var(--bg);
+  }
+  .card .perf-col::before{top:-7px;}
+  .card .perf-col::after{bottom:-7px;}
+  .perf-dots{
+    position:absolute;top:8px;bottom:8px;left:50%;transform:translateX(-50%);
+    width:0;border-left:1.5px dashed var(--border);
+  }
+  .card .info{
+    flex:1;min-width:0;padding:12px 14px 12px 12px;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .card .title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;}
+  .card .title-row h3{font-size:19px;color:var(--text);margin:0;line-height:1.1;}
+  .card .title-row .yr{font-size:12px;color:var(--text-faint);font-family:'Work Sans';white-space:nowrap;padding-top:3px;}
+  .card .meta-line{font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .card .meta-line i{font-size:13px;vertical-align:-2px;margin-right:2px;color:var(--text-faint);}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;}
+  .tag{
+    font-size:10.5px;color:var(--gold);background:rgba(212,167,61,0.12);
+    border:1px solid rgba(212,167,61,0.3);
+    padding:2px 7px;border-radius:20px;
+  }
+  .card .plot{
+    font-size:12px;color:var(--text-dim);line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .card .credits{font-size:11.5px;color:var(--text-faint);line-height:1.45;}
+  .card .credits b{color:var(--text-dim);font-weight:500;}
+  .card-footer{
+    margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;
+  }
+  .watched-toggle{
+    display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-dim);cursor:pointer;
+  }
+  .watched-toggle input{width:13px;height:13px;padding:0;accent-color:var(--red);}
+  .my-rating{display:flex;align-items:center;gap:4px;}
+  .my-rating input{
+    width:42px;padding:3px 4px;text-align:center;font-size:11.5px;
+  }
+  .card-icons{display:flex;gap:6px;}
+  .card-icons button{
+    padding:0;background:var(--surface-2);border:1px solid var(--border);
+    width:34px;height:34px;min-width:34px;min-height:34px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:7px;font-size:15px;
+  }
+  .card-icons .edit-btn{color:var(--gold);border-color:rgba(212,167,61,0.4);}
+  .card-icons .edit-btn:hover{background:rgba(212,167,61,0.16);}
+  .card-icons .delete-btn{color:#FF6F63;border-color:rgba(255,111,99,0.4);}
+  .card-icons .delete-btn:hover{background:rgba(255,111,99,0.16);}
+
+  .status-badge{
+    position:absolute;top:8px;left:8px;z-index:2;
+    font-size:10px;padding:2px 6px;border-radius:4px;letter-spacing:.03em;
+  }
+  .status-badge.loading{background:var(--surface-3);color:var(--gold);}
+  .status-badge.error{background:rgba(193,69,59,0.85);color:#fff;}
+
+  .edit-row{display:flex;gap:6px;margin-top:2px;}
+  .edit-row input{flex:1;padding:6px 8px;font-size:12px;}
+  .edit-row button{padding:6px 8px;}
+
+  @media (max-width:820px){
+    .layout{flex-direction:column;gap:16px;}
+    aside{position:static;width:100%;flex:none;}
+  }
+
+  @media (max-width:600px){
+    header{padding:14px 16px 0;}
+    .layout{padding:0 16px 40px;}
+    .brand h1{font-size:28px;}
+    .header-top{gap:10px 14px;}
+    .header-actions{width:100%;}
+    .search-wrap{flex:1;}
+    .search-wrap input{width:100%;}
+    .toolbar{gap:8px;}
+    .toolbar #fetch-all-btn{flex:1 1 auto;}
+    .add-form{flex:1 1 100%;}
+    .add-form input{flex:1;width:auto;}
+    #sort-select{flex:1 1 100%;}
+
+    button, input, select{font-size:16px;padding:10px 12px;}
+    #clear-filters{font-size:13px;}
+    .filters-toggle{font-size:13px;}
+
+    .card{flex-direction:row;}
+    .card .poster{width:84px;flex:0 0 84px;}
+    .card-footer{flex-wrap:wrap;row-gap:8px;}
+    .watched-toggle input{width:18px;height:18px;}
+    .filter-group input[type=checkbox],.filter-group input[type=radio]{width:18px;height:18px;}
+    .card-icons button{width:38px;height:38px;min-width:38px;min-height:38px;}
+    .my-rating input{width:48px;padding:6px 4px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>Watchlist</h1>
+      <span class="count" id="movie-count">— movies</span>
+    </div>
+    <div class="header-actions">
+      <div class="search-wrap">
+        <input type="text" id="search-input" placeholder="Search title, plot, cast...">
+      </div>
+      <button id="settings-toggle" title="OMDb API key settings">Settings</button>
+    </div>
+  </div>
+
+  <div class="settings-panel" id="settings-panel">
+    <h3>Connect a movie database</h3>
+    <p>This app pulls genre, runtime, cast, and posters from OMDb. Get a free API key at
+      <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a>
+      (instant, no cost for personal use), then paste it below. It's stored only in this app.</p>
+    <div class="settings-row">
+      <input type="text" id="api-key-input" placeholder="Paste your OMDb API key">
+      <button class="primary" id="save-key-btn">Save</button>
+    </div>
+    <p id="key-status" style="margin-top:8px;"></p>
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" id="fetch-all-btn">Fetch movie data</button>
+    <div class="fetch-progress" id="fetch-progress" style="display:none;">
+      <div class="fetch-bar"><div class="fetch-bar-fill" id="fetch-bar-fill"></div></div>
+      <span id="fetch-progress-text"></span>
+    </div>
+    <form class="add-form" id="add-form">
+      <input type="text" id="add-input" placeholder="Add a movie or show...">
+      <button type="submit">Add</button>
+    </form>
+    <div class="spacer"></div>
+    <select id="sort-select">
+      <option value="original">Original order</option>
+      <option value="title">Title A–Z</option>
+      <option value="year-desc">Year (newest)</option>
+      <option value="year-asc">Year (oldest)</option>
+      <option value="runtime-desc">Runtime (longest)</option>
+      <option value="runtime-asc">Runtime (shortest)</option>
+      <option value="rating-desc">IMDb rating (highest)</option>
+    </select>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="filters-header">
+      <h2>Filters</h2>
+      <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="true" aria-controls="filters-body">
+        <span class="active-count" id="active-filter-count" style="display:none;">0</span>
+        <span id="filters-toggle-label">Hide</span>
+        <i class="chevron">&#9650;</i>
+      </button>
+    </div>
+
+    <div class="filters-body" id="filters-body">
+      <h3>Status</h3>
+      <div class="filter-group">
+        <label><input type="radio" name="watched" value="all" checked> All movies</label>
+        <label><input type="radio" name="watched" value="watched"> Watched</label>
+        <label><input type="radio" name="watched" value="unwatched"> To watch</label>
+      </div>
+
+      <h3>Genre</h3>
+      <div class="filter-group" id="genre-filters"></div>
+
+      <h3>Year</h3>
+      <div class="range-row">
+        <input type="number" id="year-min" placeholder="From">
+        <span>–</span>
+        <input type="number" id="year-max" placeholder="To">
+      </div>
+
+      <h3>Runtime (min)</h3>
+      <div class="range-row">
+        <input type="number" id="runtime-min" placeholder="Min">
+        <span>–</span>
+        <input type="number" id="runtime-max" placeholder="Max">
+      </div>
+
+      <h3>Director</h3>
+      <input type="text" id="director-filter" placeholder="Director name" list="director-list">
+      <datalist id="director-list"></datalist>
+
+      <h3>Actor</h3>
+      <input type="text" id="actor-filter" placeholder="Actor name">
+
+      <button id="clear-filters">Clear filters</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="grid" id="movie-grid"></div>
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <span>No movies match these filters.</span>
+    </div>
+  </main>
+</div>
+
+<script>
+const SEED_MOVIES = [{"id": "m1", "title": "Tron", "originalEntry": "Tron", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m2", "title": "Blade runner 2049", "originalEntry": "Blade runner 2049", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m3", "title": "Tenet", "originalEntry": "Tenet", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m4", "title": "Ocean's Eleven", "originalEntry": "Oceans 11", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m5", "title": "I Am Legend", "originalEntry": "I Am Legend", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m6", "title": "Inception", "originalEntry": "Inception", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m7", "title": "Skyline", "originalEntry": "Skyline", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m8", "title": "The Pursuit of Happyness", "originalEntry": "The Persuit of Happiness", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m9", "title": "Sunshine", "originalEntry": "Sunshine", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m10", "title": "The Guilty", "originalEntry": "The Guilty", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m11", "title": "Bridge to Terabithia", "originalEntry": "Bridge to Terabithia", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m12", "title": "Bullet Train", "originalEntry": "Bullet Train", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m13", "title": "Rango", "originalEntry": "Rango", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m14", "title": "13 Hours: The Secret Soldiers of Benghazi", "originalEntry": "13 Hours the Secret Soldiers of Benghazi", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m15", "title": "28 Days Later", "originalEntry": "28 days later", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m16", "title": "Tom Clancy's Without Remorse", "originalEntry": "Tom Clancy's Without Remorse", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m17", "title": "The Lego Movie", "originalEntry": "The Lego Movie", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m18", "title": "Fury", "originalEntry": "Fury (2014, war, brad Pitt)", "hint": "2014, war, brad Pitt", "yearHint": "2014", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m19", "title": "Planet of the Apes", "originalEntry": "Planet of the Apes Trilogy", "hint": null, "yearHint": null, "isCollection": true, "isTv": false, "watched": false, "myRating": null}, {"id": "m20", "title": "Bruce Almighty", "originalEntry": "Bruce Almighty", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m21", "title": "Central Intelligence", "originalEntry": "Central Inteligence", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m22", "title": "Haunt", "originalEntry": "Haunt", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m23", "title": "Extraction 2", "originalEntry": "Extraction 2", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m24", "title": "A Bronx Tale", "originalEntry": "A Bronx Tale", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m25", "title": "On the Count of Three", "originalEntry": "On the Count of Three", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m26", "title": "MUD", "originalEntry": "MUD", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m27", "title": "Elephant", "originalEntry": "Elephant", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m28", "title": "Shooter", "originalEntry": "Shooter", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m29", "title": "Age of Adeline", "originalEntry": "Age of Adeline", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m30", "title": "Jarhead", "originalEntry": "Jarhead", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m31", "title": "Ford vs Ferrari", "originalEntry": "Ford vs Ferrari", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m32", "title": "Silver Linings Playbook", "originalEntry": "Silver Linings Playbook", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": true, "myRating": 7.8}, {"id": "m33", "title": "Reservoir Dogs", "originalEntry": "Resovior Dogs", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m34", "title": "She's out of my league", "originalEntry": "She's out of my league", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m35", "title": "Zathura", "originalEntry": "Zathura", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m36", "title": "She's all that", "originalEntry": "She's all that", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m37", "title": "Nope", "originalEntry": "Nope", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m38", "title": "After Earth", "originalEntry": "After Earth", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m39", "title": "Earth to Echo", "originalEntry": "Earth to Echo", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m40", "title": "Tomorrowland", "originalEntry": "Tomorrow Land", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m41", "title": "Into the wild", "originalEntry": "Into the wild", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m42", "title": "Rain Man", "originalEntry": "Rain man", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m43", "title": "Greenland", "originalEntry": "Greenland", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m44", "title": "Step up", "originalEntry": "Step up", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m45", "title": "The Creator", "originalEntry": "The Creator", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m46", "title": "The Black Phone", "originalEntry": "The Black Phone", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m47", "title": "The Green Mile", "originalEntry": "The Green Mile", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m48", "title": "Brother Bear", "originalEntry": "Brother Bear", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m49", "title": "Beautiful Boy", "originalEntry": "Beautiful Boy", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m50", "title": "The Perks of Being a Wallflower", "originalEntry": "The Perks of Being a Wallflower", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m51", "title": "Percy Jackson & the Olympians: The Lightning Thief", "originalEntry": "Percy Jackson Series", "hint": null, "yearHint": null, "isCollection": true, "isTv": false, "watched": false, "myRating": null}, {"id": "m52", "title": "Arrival", "originalEntry": "Arrival", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m53", "title": "Why Him?", "originalEntry": "Why him", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m54", "title": "Se7en", "originalEntry": "Se7en", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m55", "title": "Pirates of the Caribbean", "originalEntry": "Pirates of the Caribbean", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m56", "title": "The Autopsy of Jane Doe", "originalEntry": "The Autopsy of Jane Doe", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m57", "title": "Crazy Stupid Love", "originalEntry": "Crazy Stupid Love (2011 romcom, comedy, Ryan's gosling, Emma stone)", "hint": "2011 romcom, comedy, Ryan's gosling, Emma stone", "yearHint": "2011", "isCollection": false, "isTv": false, "watched": true, "myRating": 7.0}, {"id": "m58", "title": "Warfare", "originalEntry": "Warfare", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m59", "title": "City of God", "originalEntry": "City of God", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m60", "title": "Serendipity", "originalEntry": "Serendipity", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m61", "title": "21 & Over", "originalEntry": "21 & Over", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m62", "title": "Hardball", "originalEntry": "Hardball", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m63", "title": "Oblivion", "originalEntry": "Oblivion (sci-fi)", "hint": "sci-fi", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m64", "title": "Chernobyl", "originalEntry": "Chernobyl (show, HBO)", "hint": "show, HBO", "yearHint": null, "isCollection": false, "isTv": true, "watched": false, "myRating": null}, {"id": "m65", "title": "Shutter Island", "originalEntry": "Shutter Island (psychological thriller)", "hint": "psychological thriller", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m66", "title": "Zodiac", "originalEntry": "Zodiac", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m67", "title": "Inglourious Basterds", "originalEntry": "Inglorious Basterds (Quentin Tarantino)", "hint": "Quentin Tarantino", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m68", "title": "One Battle After Another", "originalEntry": "One Battle After Another (Drama/action thriller, Leo)", "hint": "Drama/action thriller, Leo", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m69", "title": "Rush (2013)", "originalEntry": "Rush (2013) (Chris Hemsworth, racing)", "hint": "Chris Hemsworth, racing", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m70", "title": "Jerry Maguire", "originalEntry": "Jerry Maguire (Tom Cruise)", "hint": "Tom Cruise", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m71", "title": "Eyes Wide Shut", "originalEntry": "Eyes Wide Shut (Tom Cruise, cult, 1999)", "hint": "Tom Cruise, cult, 1999", "yearHint": "1999", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m72", "title": "Peacemaker", "originalEntry": "Peacemaker (2022, John Cena)", "hint": "2022, John Cena", "yearHint": "2022", "isCollection": false, "isTv": true, "watched": false, "myRating": null}, {"id": "m73", "title": "The Break Up", "originalEntry": "The Break Up (2006, Jennifer Aniston, romcom)", "hint": "2006, Jennifer Aniston, romcom", "yearHint": "2006", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m74", "title": "Yes Man", "originalEntry": "Yes Man (comedy, Jim carry, 2008)", "hint": "comedy, Jim carry, 2008", "yearHint": "2008", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m75", "title": "The Bear", "originalEntry": "The Bear (Show, 2022)", "hint": "Show, 2022", "yearHint": "2022", "isCollection": false, "isTv": true, "watched": false, "myRating": null}, {"id": "m76", "title": "Point Break", "originalEntry": "Point break (old and new)", "hint": "old and new", "yearHint": null, "isCollection": true, "isTv": false, "watched": false, "myRating": null}, {"id": "m77", "title": "Ghosted", "originalEntry": "Ghosted (2023, romance/action, Ana de armas, Chris Evan's)", "hint": "2023, romance/action, Ana de armas, Chris Evan's", "yearHint": "2023", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m78", "title": "Wolfs", "originalEntry": "Wolfs (action/thriller, Brad Pitt)", "hint": "action/thriller, Brad Pitt", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m79", "title": "Secret life of Walter Mitty", "originalEntry": "Secret life of Walter Mitty (adventure)", "hint": "adventure", "yearHint": null, "isCollection": false, "isTv": false, "watched": true, "myRating": 9.5}, {"id": "m80", "title": "True Detective", "originalEntry": "True Detective (show, Matthew McConoughey, Woody Harrelson)", "hint": "show, Matthew McConoughey, Woody Harrelson", "yearHint": null, "isCollection": false, "isTv": true, "watched": false, "myRating": null}, {"id": "m81", "title": "Hall Pass", "originalEntry": "Hall Pass (comedy, romance)", "hint": "comedy, romance", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m82", "title": "The Revenant", "originalEntry": "The Revanant (Leo DiCaprio)", "hint": "Leo DiCaprio", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m83", "title": "The Nice Guys", "originalEntry": "The Nice Guys (2016, Ryan gosling)", "hint": "2016, Ryan gosling", "yearHint": "2016", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m84", "title": "Thunderbolts", "originalEntry": "Thunderbolts (Marvel, the void)", "hint": "Marvel, the void", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m85", "title": "Due Date", "originalEntry": "Due Date (Comedy, 2010, Robert Downey jr)", "hint": "Comedy, 2010, Robert Downey jr", "yearHint": "2010", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m86", "title": "Let's Be Cops", "originalEntry": "Let's Be Cops (2014, comedy)", "hint": "2014, comedy", "yearHint": "2014", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m87", "title": "House Party", "originalEntry": "House Party (comedy, 2023, lebron)", "hint": "comedy, 2023, lebron", "yearHint": "2023", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m88", "title": "That Awkward Moment", "originalEntry": "That Akward Moment (2014, comedy, romantic , miles teller Zac Efron Michael b Jordan)", "hint": "2014, comedy, romantic , miles teller Zac Efron Michael b Jordan", "yearHint": "2014", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m89", "title": "The Upside", "originalEntry": "The Upside (2017, comedy/drama, Kevin hart, Bryan Cranston)", "hint": "2017, comedy/drama, Kevin hart, Bryan Cranston", "yearHint": "2017", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m90", "title": "Parenthood", "originalEntry": "Parenthood (2010, Michael b Jordan, emotional)", "hint": "2010, Michael b Jordan, emotional", "yearHint": "2010", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m91", "title": "Band of Brothers", "originalEntry": "Band of Brothers (ww2)", "hint": "ww2", "yearHint": null, "isCollection": false, "isTv": true, "watched": false, "myRating": null}, {"id": "m92", "title": "Top Gun", "originalEntry": "Top Gun (original and new)", "hint": "original and new", "yearHint": null, "isCollection": true, "isTv": false, "watched": false, "myRating": null}, {"id": "m93", "title": "Jeepers Creepers", "originalEntry": "Jeepers Creepers (2001, horror)", "hint": "2001, horror", "yearHint": "2001", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m94", "title": "From", "originalEntry": "From (tv show, 2022, horror)", "hint": "tv show, 2022, horror", "yearHint": "2022", "isCollection": false, "isTv": true, "watched": false, "myRating": null}, {"id": "m95", "title": "Gridiron Gang", "originalEntry": "Gridiron Gang (2006, sport/action, hood/gang)", "hint": "2006, sport/action, hood/gang", "yearHint": "2006", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m96", "title": "L.A. Confidential", "originalEntry": "L.A. Confidential (1997, crime/thriller)", "hint": "1997, crime/thriller", "yearHint": "1997", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m97", "title": "Pinched", "originalEntry": "Pinched (animated film)", "hint": "animated film", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m98", "title": "Limitless", "originalEntry": "Limitless (2011)", "hint": "2011", "yearHint": "2011", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m99", "title": "Spirit", "originalEntry": "Spirit (2002, animated)", "hint": "2002, animated", "yearHint": "2002", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m100", "title": "Tropic Thunder", "originalEntry": "Tropic Thunder", "hint": null, "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m101", "title": "The Ritual", "originalEntry": "The Ritual (2017, horror)", "hint": "2017, horror", "yearHint": "2017", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m102", "title": "The Creator", "originalEntry": "The Creator (2023, sci-fi)", "hint": "2023, sci-fi", "yearHint": "2023", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m103", "title": "The Station Agent", "originalEntry": "The Station Agent (Peter Dinklage, 2003)", "hint": "Peter Dinklage, 2003", "yearHint": "2003", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m104", "title": "The Parent Trap", "originalEntry": "The Parent Trap (1998, family/comedy)", "hint": "1998, family/comedy", "yearHint": "1998", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m105", "title": "Mad Max", "originalEntry": "Mad Max (multiple movies)", "hint": "multiple movies", "yearHint": null, "isCollection": true, "isTv": false, "watched": false, "myRating": null}, {"id": "m106", "title": "Paul", "originalEntry": "Paul (2011, alien, funny)", "hint": "2011, alien, funny", "yearHint": "2011", "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m107", "title": "The Dallas Buyers Club", "originalEntry": "The Dallas Buyers Club (Matt McConoughey, award winning)", "hint": "Matt McConoughey, award winning", "yearHint": null, "isCollection": false, "isTv": false, "watched": false, "myRating": null}, {"id": "m108", "title": "We Are Your Friends", "originalEntry": "We are your friends (2015, musical/romance, Zac Efron)", "hint": "2015, musical/romance, Zac Efron", "yearHint": "2015", "isCollection": false, "isTv": false, "watched": false, "myRating": null}];
+
+let state = {
+  apiKey: '',
+  movies: [],
+  filters: { search:'', watched:'all', genres:new Set(), yearMin:null, yearMax:null, runtimeMin:null, runtimeMax:null, director:'', actor:'' },
+  sort: 'original'
+};
+
+const hasClaudeStorage = typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function';
+
+async function storageGet(key){
+  if(hasClaudeStorage){
+    try{ return await window.storage.get(key, false); }catch(e){ return null; }
+  }
+  try{
+    const v = localStorage.getItem('watchlist:' + key);
+    return v != null ? { key, value: v, shared: false } : null;
+  }catch(e){ return null; }
+}
+async function storageSet(key, value){
+  if(hasClaudeStorage){
+    try{ return await window.storage.set(key, value, false); }catch(e){ return null; }
+  }
+  try{
+    localStorage.setItem('watchlist:' + key, value);
+    return { key, value, shared: false };
+  }catch(e){ return null; }
+}
+
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveMovies, 400);
+}
+async function saveMovies(){
+  await storageSet('movies-state', JSON.stringify(state.movies));
+}
+async function saveKey(key){
+  await storageSet('omdb-api-key', key);
+}
+
+function parseYear(y){
+  if(!y) return null;
+  const m = String(y).match(/(\d{4})/);
+  return m ? parseInt(m[1],10) : null;
+}
+function parseRuntime(r){
+  if(!r) return null;
+  const m = String(r).match(/(\d+)/);
+  return m ? parseInt(m[1],10) : null;
+}
+function genresOf(m){
+  if(!m.data || !m.data.Genre || m.data.Genre === 'N/A') return [];
+  return m.data.Genre.split(',').map(s=>s.trim()).filter(Boolean);
+}
+
+async function fetchOneMovie(movie){
+  if(!state.apiKey){ return; }
+  movie.fetchStatus = 'loading';
+  render();
+  try{
+    const params = new URLSearchParams({ apikey: state.apiKey, t: movie.title });
+    if(movie.yearHint) params.set('y', movie.yearHint);
+    if(movie.isTv) params.set('type','series');
+    const res = await fetch('https://www.omdbapi.com/?' + params.toString());
+    const json = await res.json();
+    if(json.Response === 'True'){
+      movie.data = json;
+      movie.fetchStatus = 'done';
+    } else {
+      movie.data = null;
+      movie.fetchStatus = 'error';
+      movie.fetchError = json.Error || 'Not found';
+    }
+  }catch(e){
+    movie.fetchStatus = 'error';
+    movie.fetchError = 'Network error';
+  }
+  scheduleSave();
+  render();
+}
+
+async function fetchAllMissing(){
+  if(!state.apiKey){
+    openSettings();
+    return;
+  }
+  const todo = state.movies.filter(m => !m.data && m.fetchStatus !== 'loading');
+  if(todo.length === 0) return;
+  const btn = document.getElementById('fetch-all-btn');
+  btn.disabled = true;
+  const progEl = document.getElementById('fetch-progress');
+  const barFill = document.getElementById('fetch-bar-fill');
+  const progText = document.getElementById('fetch-progress-text');
+  progEl.style.display = 'flex';
+  let done = 0;
+  for(const movie of todo){
+    await fetchOneMovie(movie);
+    done++;
+    barFill.style.width = Math.round(done/todo.length*100) + '%';
+    progText.textContent = done + ' / ' + todo.length;
+    await new Promise(r=>setTimeout(r, 220));
+  }
+  btn.disabled = false;
+  setTimeout(()=>{ progEl.style.display = 'none'; }, 1500);
+  buildGenreFilters();
+  buildDirectorList();
+
+  const failed = todo.filter(m => m.fetchStatus === 'error');
+  const keyErrors = failed.filter(m => /invalid api key/i.test(m.fetchError || ''));
+  const statusEl = document.getElementById('key-status');
+  if(keyErrors.length > 0 && keyErrors.length === todo.length){
+    openSettings();
+    statusEl.innerHTML = 'Every request came back "Invalid API key." OMDb keys need to be activated by email before they work — check your inbox (and spam folder) for a confirmation link from OMDb, click it, then try fetching again.';
+    statusEl.style.color = 'var(--red)';
+  } else if(failed.length > 0){
+    statusEl.textContent = failed.length + ' of ' + todo.length + ' titles couldn\'t be matched — check the red labels on those cards, or edit the title to try a more specific search.';
+    statusEl.style.color = 'var(--text-dim)';
+  }
+}
+
+function openSettings(){
+  document.getElementById('settings-panel').classList.add('open');
+}
+
+function buildGenreFilters(){
+  const set = new Set();
+  state.movies.forEach(m => genresOf(m).forEach(g=>set.add(g)));
+  const container = document.getElementById('genre-filters');
+  const genres = Array.from(set).sort();
+  if(genres.length === 0){
+    container.innerHTML = '<span style="font-size:12px;color:var(--text-faint);">Fetch movie data to see genres</span>';
+    return;
+  }
+  container.innerHTML = genres.map(g => {
+    const checked = state.filters.genres.has(g) ? 'checked' : '';
+    return `<label><input type="checkbox" class="genre-cb" value="${escapeAttr(g)}" ${checked}> ${escapeHtml(g)}</label>`;
+  }).join('');
+  container.querySelectorAll('.genre-cb').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      if(cb.checked) state.filters.genres.add(cb.value);
+      else state.filters.genres.delete(cb.value);
+      render();
+    });
+  });
+}
+
+function buildDirectorList(){
+  const set = new Set();
+  state.movies.forEach(m=>{
+    if(m.data && m.data.Director && m.data.Director !== 'N/A'){
+      m.data.Director.split(',').forEach(d=>set.add(d.trim()));
+    }
+  });
+  document.getElementById('director-list').innerHTML =
+    Array.from(set).sort().map(d=>`<option value="${escapeAttr(d)}">`).join('');
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+function matchesFilters(m){
+  const f = state.filters;
+  if(f.watched === 'watched' && !m.watched) return false;
+  if(f.watched === 'unwatched' && m.watched) return false;
+
+  if(f.search){
+    const q = f.search.toLowerCase();
+    const hay = [
+      m.title,
+      m.data && m.data.Plot,
+      m.data && m.data.Director,
+      m.data && m.data.Actors
+    ].filter(Boolean).join(' ').toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+
+  if(f.genres.size > 0){
+    const g = genresOf(m);
+    let hit = false;
+    for(const wanted of f.genres){ if(g.includes(wanted)){ hit = true; break; } }
+    if(!hit) return false;
+  }
+
+  const year = m.data ? parseYear(m.data.Year) : null;
+  if(f.yearMin != null && (year == null || year < f.yearMin)) return false;
+  if(f.yearMax != null && (year == null || year > f.yearMax)) return false;
+
+  const runtime = m.data ? parseRuntime(m.data.Runtime) : null;
+  if(f.runtimeMin != null && (runtime == null || runtime < f.runtimeMin)) return false;
+  if(f.runtimeMax != null && (runtime == null || runtime > f.runtimeMax)) return false;
+
+  if(f.director){
+    const dq = f.director.toLowerCase();
+    const d = (m.data && m.data.Director || '').toLowerCase();
+    if(!d.includes(dq)) return false;
+  }
+
+  if(f.actor){
+    const aq = f.actor.toLowerCase();
+    const a = (m.data && m.data.Actors || '').toLowerCase();
+    if(!a.includes(aq)) return false;
+  }
+
+  return true;
+}
+
+function sortMovies(list){
+  const arr = list.slice();
+  switch(state.sort){
+    case 'title': arr.sort((a,b)=>a.title.localeCompare(b.title)); break;
+    case 'year-desc': arr.sort((a,b)=>(parseYear(b.data&&b.data.Year)||0)-(parseYear(a.data&&a.data.Year)||0)); break;
+    case 'year-asc': arr.sort((a,b)=>(parseYear(a.data&&a.data.Year)||9999)-(parseYear(b.data&&b.data.Year)||9999)); break;
+    case 'runtime-desc': arr.sort((a,b)=>(parseRuntime(b.data&&b.data.Runtime)||0)-(parseRuntime(a.data&&a.data.Runtime)||0)); break;
+    case 'runtime-asc': arr.sort((a,b)=>(parseRuntime(a.data&&a.data.Runtime)||9999)-(parseRuntime(b.data&&b.data.Runtime)||9999)); break;
+    case 'rating-desc': arr.sort((a,b)=>(parseFloat(b.data&&b.data.imdbRating)||0)-(parseFloat(a.data&&a.data.imdbRating)||0)); break;
+    default: break;
+  }
+  return arr;
+}
+
+function cardHtml(m){
+  const d = m.data;
+  const poster = d && d.Poster && d.Poster !== 'N/A' ? d.Poster : null;
+  const year = d ? escapeHtml(d.Year || '') : '';
+  const runtime = d && d.Runtime && d.Runtime !== 'N/A' ? d.Runtime : '';
+  const rating = d && d.imdbRating && d.imdbRating !== 'N/A' ? d.imdbRating : null;
+  const genres = genresOf(m);
+  const director = d && d.Director && d.Director !== 'N/A' ? d.Director : '';
+  const actors = d && d.Actors && d.Actors !== 'N/A' ? d.Actors : '';
+  const plot = d && d.Plot && d.Plot !== 'N/A' ? d.Plot : '';
+
+  let badge = '';
+  if(m.fetchStatus === 'loading') badge = '<div class="status-badge loading">Fetching…</div>';
+  else if(m.fetchStatus === 'error') badge = `<div class="status-badge error">${escapeHtml(m.fetchError || 'Not found')}</div>`;
+
+  return `
+  <div class="card" data-id="${m.id}">
+    ${badge}
+    <div class="poster">
+      ${poster ? `<img src="${escapeAttr(poster)}" alt="${escapeAttr(m.title)} poster" loading="lazy">` : `<span class="placeholder">NO<br>POSTER</span>`}
+    </div>
+    <div class="perf-col"><div class="perf-dots"></div></div>
+    <div class="info">
+      <div class="title-row">
+        <h3>${escapeHtml(m.title)}</h3>
+        <span class="yr">${year}</span>
+      </div>
+      <div class="meta-line">
+        ${runtime ? `<span>${escapeHtml(runtime)}</span>` : ''}
+        ${rating ? `<span>&#9733; ${escapeHtml(rating)}</span>` : ''}
+        ${d && d.Type === 'series' ? `<span>Series</span>` : ''}
+      </div>
+      ${genres.length ? `<div class="tags">${genres.map(g=>`<span class="tag">${escapeHtml(g)}</span>`).join('')}</div>` : ''}
+      ${plot ? `<div class="plot">${escapeHtml(plot)}</div>` : (!d ? `<div class="plot" style="color:var(--text-faint);">No data yet — click Fetch movie data, or edit the title below if it wasn't found.</div>` : '')}
+      ${director ? `<div class="credits"><b>Dir:</b> ${escapeHtml(director)}</div>` : ''}
+      ${actors ? `<div class="credits"><b>Cast:</b> ${escapeHtml(actors)}</div>` : ''}
+      <div class="card-footer">
+        <label class="watched-toggle">
+          <input type="checkbox" class="watched-cb" ${m.watched?'checked':''}>
+          Watched
+        </label>
+        <div class="my-rating">
+          <input type="number" min="0" max="10" step="0.1" class="rating-input" placeholder="—" value="${m.myRating!=null?m.myRating:''}"> /10
+        </div>
+        <div class="card-icons">
+          <button class="edit-btn" title="Edit title / refetch"><i>&#9998;</i></button>
+          <button class="delete-btn" title="Remove"><i>&#10005;</i></button>
+        </div>
+      </div>
+      <div class="edit-row" style="display:none;">
+        <input type="text" class="edit-title-input" value="${escapeAttr(m.title)}">
+        <button class="edit-save-btn">Refetch</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render(){
+  document.getElementById('movie-count').textContent =
+    state.movies.length + ' movies · ' + state.movies.filter(m=>m.watched).length + ' watched';
+  updateActiveFilterCount();
+
+  const filtered = sortMovies(state.movies.filter(matchesFilters));
+  const grid = document.getElementById('movie-grid');
+  const empty = document.getElementById('empty-state');
+  if(filtered.length === 0){
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    grid.innerHTML = filtered.map(cardHtml).join('');
+  }
+
+  grid.querySelectorAll('.card').forEach(cardEl=>{
+    const id = cardEl.getAttribute('data-id');
+    const movie = state.movies.find(m=>m.id===id);
+
+    cardEl.querySelector('.watched-cb').addEventListener('change', e=>{
+      movie.watched = e.target.checked;
+      scheduleSave();
+      render();
+    });
+    cardEl.querySelector('.rating-input').addEventListener('change', e=>{
+      const v = parseFloat(e.target.value);
+      movie.myRating = isNaN(v) ? null : v;
+      scheduleSave();
+    });
+    cardEl.querySelector('.delete-btn').addEventListener('click', ()=>{
+      state.movies = state.movies.filter(m=>m.id!==movie.id);
+      scheduleSave();
+      buildGenreFilters();
+      render();
+    });
+    cardEl.querySelector('.edit-btn').addEventListener('click', ()=>{
+      const row = cardEl.querySelector('.edit-row');
+      row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+    });
+    cardEl.querySelector('.edit-save-btn').addEventListener('click', async ()=>{
+      const input = cardEl.querySelector('.edit-title-input');
+      movie.title = input.value.trim() || movie.title;
+      movie.data = null;
+      movie.fetchStatus = 'idle';
+      scheduleSave();
+      await fetchOneMovie(movie);
+      buildGenreFilters();
+      buildDirectorList();
+    });
+  });
+}
+
+document.getElementById('search-input').addEventListener('input', e=>{
+  state.filters.search = e.target.value.trim();
+  render();
+});
+document.querySelectorAll('input[name=watched]').forEach(r=>{
+  r.addEventListener('change', e=>{ state.filters.watched = e.target.value; render(); });
+});
+document.getElementById('year-min').addEventListener('input', e=>{
+  state.filters.yearMin = e.target.value ? parseInt(e.target.value,10) : null; render();
+});
+document.getElementById('year-max').addEventListener('input', e=>{
+  state.filters.yearMax = e.target.value ? parseInt(e.target.value,10) : null; render();
+});
+document.getElementById('runtime-min').addEventListener('input', e=>{
+  state.filters.runtimeMin = e.target.value ? parseInt(e.target.value,10) : null; render();
+});
+document.getElementById('runtime-max').addEventListener('input', e=>{
+  state.filters.runtimeMax = e.target.value ? parseInt(e.target.value,10) : null; render();
+});
+document.getElementById('director-filter').addEventListener('input', e=>{
+  state.filters.director = e.target.value.trim(); render();
+});
+document.getElementById('actor-filter').addEventListener('input', e=>{
+  state.filters.actor = e.target.value.trim(); render();
+});
+document.getElementById('clear-filters').addEventListener('click', ()=>{
+  state.filters = { search:'', watched:'all', genres:new Set(), yearMin:null, yearMax:null, runtimeMin:null, runtimeMax:null, director:'', actor:'' };
+  document.getElementById('search-input').value = '';
+  document.querySelector('input[name=watched][value=all]').checked = true;
+  document.getElementById('year-min').value = '';
+  document.getElementById('year-max').value = '';
+  document.getElementById('runtime-min').value = '';
+  document.getElementById('runtime-max').value = '';
+  document.getElementById('director-filter').value = '';
+  document.getElementById('actor-filter').value = '';
+  buildGenreFilters();
+  render();
+});
+document.getElementById('sort-select').addEventListener('change', e=>{
+  state.sort = e.target.value; render();
+});
+
+function setFiltersCollapsed(collapsed){
+  const body = document.getElementById('filters-body');
+  const toggle = document.getElementById('filters-toggle');
+  const label = document.getElementById('filters-toggle-label');
+  body.classList.toggle('collapsed', collapsed);
+  toggle.classList.toggle('collapsed', collapsed);
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  label.textContent = collapsed ? 'Show' : 'Hide';
+}
+document.getElementById('filters-toggle').addEventListener('click', async ()=>{
+  const body = document.getElementById('filters-body');
+  const nowCollapsed = !body.classList.contains('collapsed');
+  setFiltersCollapsed(nowCollapsed);
+  await storageSet('filters-collapsed', nowCollapsed ? '1' : '0');
+});
+
+function updateActiveFilterCount(){
+  const f = state.filters;
+  let count = 0;
+  if(f.search) count++;
+  if(f.watched !== 'all') count++;
+  count += f.genres.size;
+  if(f.yearMin != null) count++;
+  if(f.yearMax != null) count++;
+  if(f.runtimeMin != null) count++;
+  if(f.runtimeMax != null) count++;
+  if(f.director) count++;
+  if(f.actor) count++;
+  const badge = document.getElementById('active-filter-count');
+  if(count > 0){
+    badge.textContent = count;
+    badge.style.display = 'inline-block';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+document.getElementById('settings-toggle').addEventListener('click', ()=>{
+  document.getElementById('settings-panel').classList.toggle('open');
+});
+document.getElementById('save-key-btn').addEventListener('click', async ()=>{
+  const val = document.getElementById('api-key-input').value.trim();
+  if(!val) return;
+  state.apiKey = val;
+  await saveKey(val);
+  document.getElementById('key-status').textContent = 'Key saved. You can now fetch movie data.';
+  document.getElementById('key-status').style.color = 'var(--gold)';
+});
+document.getElementById('fetch-all-btn').addEventListener('click', fetchAllMissing);
+document.getElementById('add-form').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const input = document.getElementById('add-input');
+  const title = input.value.trim();
+  if(!title) return;
+  const movie = {
+    id: 'custom-' + Date.now(),
+    title, originalEntry:title, hint:null, yearHint:null,
+    isCollection:false, isTv:false, watched:false, myRating:null,
+    data:null, fetchStatus:'idle'
+  };
+  state.movies.unshift(movie);
+  input.value = '';
+  scheduleSave();
+  render();
+  await fetchOneMovie(movie);
+  buildGenreFilters();
+  buildDirectorList();
+});
+
+async function init(){
+  let storedMovies = null;
+  const r = await storageGet('movies-state');
+  if(r && r.value){
+    try{ storedMovies = JSON.parse(r.value); }catch(e){ storedMovies = null; }
+  }
+
+  if(storedMovies && Array.isArray(storedMovies) && storedMovies.length > 0){
+    state.movies = storedMovies;
+  } else {
+    state.movies = SEED_MOVIES.map(m => Object.assign({data:null, fetchStatus:'idle'}, m));
+  }
+
+  const k = await storageGet('omdb-api-key');
+  if(k && k.value){
+    state.apiKey = k.value;
+    document.getElementById('api-key-input').value = k.value;
+    document.getElementById('key-status').textContent = 'Key saved.';
+    document.getElementById('key-status').style.color = 'var(--text-dim)';
+  } else {
+    openSettings();
+  }
+
+  buildGenreFilters();
+  buildDirectorList();
+  render();
+
+  const c = await storageGet('filters-collapsed');
+  if(c && c.value){
+    setFiltersCollapsed(c.value === '1');
+  } else {
+    setFiltersCollapsed(window.innerWidth <= 820);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
